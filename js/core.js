@@ -327,3 +327,21 @@ export function chooseSource(local, payload, saved) {
   const keep = saved && saved.state.id === payload.state.id ? { run: saved.state.run, trip: saved.state.trip, history: saved.state.history } : {};
   return { mode: 'link', state: sanitize({ ...payload.state, ...keep }), t: payload.t };
 }
+
+/** Kestirmeler bildirimi için düz metin. rule(it) gün kuralını yazıya çevirir. */
+export function notifyText(st, fromId, toId, { rule, labels }) {
+  const show = (l) => l.filter((i) => !i.once).map((i) => (hasRule(i) ? `${i.name} (${rule(i)})` : i.name));
+  const from = placeById(st, fromId), lines = [];
+  const seen = new Set();
+  const line = (label, list) => {
+    const out = show(list).filter((n) => !seen.has(norm(n)) && seen.add(norm(n)));
+    if (out.length) lines.push(`${label}: ${out.join(', ')}`);
+  };
+  if (from) {
+    if (from.kind !== 'ev') line(labels.back, from.bring.filter((i) => i.back));
+    line(labels.leave, from.leave);
+  }
+  line(labels.always, st.always);
+  for (const p of st.places) if (p.id !== fromId && (!toId || p.id === toId)) line(p.name, p.bring);
+  return lines.join('\n');
+}

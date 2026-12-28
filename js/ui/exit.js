@@ -2,7 +2,7 @@
 import * as C from '../core.js';
 import * as S from '../store.js';
 import { t, STR, count, lang } from '../i18n.js';
-import { h, icon, openSheet, toast } from './dom.js';
+import { h, icon, sign, openSheet, toast } from './dom.js';
 import { iconFor, KIND_ICON } from '../icons.js';
 import { kindName } from '../presets.js';
 import { A, getPosition, locError, paintBar } from '../app.js';
@@ -164,6 +164,7 @@ export function runView() {
   };
   const up = (e) => {
     if (!painting || e.pointerId !== painting.id) return;
+    if (e.type === 'pointerup') move(e); // son noktayı da say
     if (painting.moved) { S.setFlag('kaydir'); tip?.remove(); }
     painting = null; clickBlock = performance.now() + 350;
     paint();
@@ -227,7 +228,7 @@ export function doneView() {
   const ok = left.length === 0;
   const time = new Date(at).toLocaleTimeString(lang(), { hour: '2-digit', minute: '2-digit' });
   return h(`main.done${ok ? '.ok' : ''}`, null,
-    h('div.sign', null, icon('person-simple-run'), h('span.door', { 'aria-hidden': 'true' })),
+    sign(),
     h('h1', { tabindex: '-1' }, ok ? t('goodToGo') : t('leftBehind')),
     ok ? h('p.meta', null, [place?.name, time].filter(Boolean).join(', ')) : h('ul.left', null, left.map((n) => h('li', null, icon(iconFor(n)), n))),
     place && place.kind !== 'ev' && carry.length > 0 && h('div.later', null, h('b', null, t('takeBack', { x: place.name })), h('p', null, carry.join(', ')), h('small', null, t('takeBackHint'))),

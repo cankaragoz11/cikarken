@@ -63,6 +63,7 @@ export const locError = (e) => t({ https: 'locNeedsHttps', denied: 'locDenied' }
 
 async function locate() {
   if (!A.st.loc || A.linkMode || !A.st.places.some(C.hasCoords)) return;
+  const was = A.here().place?.id;
   A.posState = 'finding'; A.render();
   try { A.pos = await getPosition(); A.posState = 'ok'; } catch { A.pos = null; A.posState = 'fail'; }
   const v = history.state?.v;
@@ -70,7 +71,11 @@ async function locate() {
     A.set({ run: null }); // başka yerdeyiz: eski işaretler geçersiz
     return A.nav('home', null, { replace: true });
   }
-  if (v === 'home') { A.guardUntil = performance.now() + 300; A.render(); }
+  if (v === 'home') {
+    // Yer değiştiyse düğmelerin sırası da değişir; o an inen parmak yanlış yeri açmasın
+    if (A.here().place?.id !== was) A.guardUntil = performance.now() + 300;
+    A.render();
+  }
 }
 
 function render(moved) {
@@ -113,7 +118,7 @@ function boot() {
     if (to && to !== from && !A.st.run) A.set({ run: C.startRun(from.id, [to.id], now) });
   }
   history.replaceState({ v: 'home', p: null, root: true }, '');
-  if (A.st.ready && A.st.run) { A.resumed = !from; A.nav('run'); } else render(true);
+  if (A.st.ready && A.st.run) { A.resumed = !from; A.nav('run'); } else render(false);
   locate();
 
   addEventListener('popstate', () => render(true));

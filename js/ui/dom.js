@@ -30,15 +30,26 @@ export function icon(name, cls = '') {
   return s;
 }
 
+/** Çıkış levhası: koşan kişi kapıdan geçer. Kapının içinde kalan kısım zemin rengiyle çizilir. */
+export function sign(cls = '') {
+  const mk = (n, at, ...kids) => { const e = document.createElementNS(SVG, n); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); e.append(...kids); return e; };
+  const run = (c) => mk('use', { href: 'assets/icons.svg#person-simple-run', x: 40, y: 0, width: 256, height: 256, class: `runner ${c}` });
+  return mk('svg', { class: `sign ${cls}`, viewBox: '60 0 290 256', 'aria-hidden': 'true' },
+    run(''), mk('rect', { x: 216, y: 6, width: 130, height: 250 }),
+    mk('svg', { x: 216, y: 6, width: 130, height: 250, viewBox: '216 6 130 250' }, run('cut')));
+}
+
 export function openSheet(title, body, { full = false, onclose } = {}) {
   const d = h(`dialog.sheet${full ? '.full' : ''}`, { 'aria-label': title });
-  const close = () => { if (d.open) d.close(); };
+  let ended = false;
+  const end = () => { if (ended) return; ended = true; d.remove(); onclose?.(); };
+  const close = () => { if (d.open) d.close(); end(); }; // 'close' olayını beklemeden kaydet
   d.append(
     h('div.sheet-head', null, h('h2', null, title), h('button.icon-btn', { 'aria-label': t('close'), onclick: close }, icon('x'))),
     h('div.sheet-body', null, body),
   );
   d.addEventListener('click', (e) => { if (e.target === d) close(); });
-  d.addEventListener('close', () => { d.remove(); onclose?.(); });
+  d.addEventListener('close', end);
   document.body.append(d);
   d.showModal();
   return { el: d, close };

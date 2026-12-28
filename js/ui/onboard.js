@@ -1,6 +1,6 @@
 import * as C from '../core.js';
 import { t, lang } from '../i18n.js';
-import { h, icon, chips } from './dom.js';
+import { h, icon, sign, chips } from './dom.js';
 import { KIND_ICON, iconFor } from '../icons.js';
 import { kindName, alwaysNames, ALWAYS_ON, presetPlace } from '../presets.js';
 import { A } from '../app.js';
@@ -18,7 +18,7 @@ function langSwitch() {
 function places() {
   const kinds = C.KINDS.filter((k) => k !== 'diger');
   return h('main.ob', null,
-    h('div.ob-top', null, h('div.sign.small', { 'aria-hidden': 'true' }, icon('person-simple-run'), h('span.door')), langSwitch()),
+    h('div.ob-top', null, sign('small'), langSwitch()),
     h('h1', { tabindex: '-1' }, t('obTitle')),
     isIos() && !isInstalled() && h('div.card', null, h('b', null, t('obInstall')), h('p', null, t('obInstallWhy')), installSteps()),
     h('p.lead', null, t('obLead')),

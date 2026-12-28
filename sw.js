@@ -1,5 +1,5 @@
 // Çevrimdışı çalışma. VERSION ve FILES `npm run sw` ile yazılır.
-const VERSION = 'd728cd19ebc4';
+const VERSION = 'c902896238ec';
 const FILES = [
   'assets/fonts/overpass-latin-ext.woff2',
   'assets/fonts/overpass-latin.woff2',

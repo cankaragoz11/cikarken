@@ -4,7 +4,10 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { serve } from '../tools/serve.mjs';
 
-const PORT = 4179, BASE = `http://localhost:${PORT}/`, OUT = 'docs/ekran';
+// Parça parça koşmak için: node tests/e2e.mjs 1/3
+const [part, parts] = (process.argv[2] || '1/1').split('/').map(Number);
+let stepNo = 0;
+const PORT = 4178 + part, BASE = `http://localhost:${PORT}/`, OUT = 'docs/ekran';
 mkdirSync(OUT, { recursive: true });
 const srv = await serve(PORT);
 const browser = await chromium.launch();
@@ -57,6 +60,7 @@ async function audit(page, where) {
   assert.deepEqual(bad, [], where);
 }
 async function step(name, fn) {
+  if (stepNo++ % parts !== part - 1) return;
   try { await fn(); results.push(['GEÇTİ', name]); console.log('GEÇTİ ', name); } catch (e) { results.push(['KALDI', name, String(e.message).slice(0, 900)]); console.log('KALDI ', name, '\n   ', String(e.message).slice(0, 900)); }
 }
 const it = (name, o = {}) => ({ id: Math.random().toString(36).slice(2, 10), name, days: [], from: '', to: '', back: false, once: false, ...o });
@@ -180,6 +184,34 @@ try {
     await page.locator('dialog').getByRole('button', { name: 'Bu seferlik' }).tap();
     assert.ok((await names(page)).includes('Kütüphane <b>kitabı</b>'));
     assert.ok(!(await st()).places[1].bring.some((i) => i.name.includes('Kütüphane')));
+    errorsOk(errors); await ctx.close();
+  });
+  await step('Aklıma geldi: bir seferlik ekle, geri al, kurallı maddeyi söyle', async () => {
+    const { ctx, page, errors, shot, st } = await open({ state: seed() });
+    await page.getByText('Konumundan bulundu').waitFor(); await page.waitForTimeout(350);
+    const quick = page.getByRole('button', { name: 'Aklıma geldi, ekle' }), dlg = page.locator('dialog');
+    await quick.tap(); await dlg.getByRole('button', { name: 'Okul' }).tap();
+    await shot('26-aklima-geldi'); await audit(page, 'quick');
+    await dlg.locator('input').fill('beden eşyası'); await dlg.getByRole('button', { name: 'Ekle', exact: true }).tap();
+    await dlg.locator('#toast', { hasText: 'yalnız şu zaman çıkıyor: Sal' }).waitFor();
+    await dlg.locator('input').fill('Dilekçe'); await dlg.locator('input').press('Enter');
+    await page.locator('#toast', { hasText: 'Eklendi: Dilekçe' }).waitFor();
+    assert.ok((await page.locator('.dest', { hasText: 'Okul' }).textContent()).includes('Dilekçe'));
+    await page.locator('#toast button').tap();
+    assert.ok(!(await st()).places[1].bring.some((i) => i.name === 'Dilekçe'));
+    await quick.tap(); await dlg.getByRole('button', { name: 'Fark etmez' }).tap();
+    await dlg.locator('input').fill('Şemsiye'); await dlg.getByRole('button', { name: 'Ekle', exact: true }).tap();
+    assert.equal((await st()).always[0].name, 'Şemsiye');
+    errorsOk(errors); await ctx.close();
+  });
+  await step('Geçen sefer işaretsiz kalan listede yazar', async () => {
+    const { ctx, page, errors, shot } = await open({ state: seed({ history: [{ f: 'ev1', t: ['ant1'], ts: Date.now() - 864e5, m: ['havlu'] }] }) });
+    await page.getByText('Konumundan bulundu').waitFor(); await page.waitForTimeout(350);
+    await page.locator('.dest', { hasText: 'Antrenman' }).tap();
+    assert.equal(await page.locator('.item small').count(), 1);
+    assert.ok((await page.locator('.item', { hasText: 'Havlu' }).textContent()).includes('Geçen sefer işaretsiz kaldı'));
+    await shot('27-gecen-sefer'); await audit(page, 'missed');
+    await page.getByRole('checkbox', { name: 'Havlu' }).tap(); await page.waitForTimeout(250); await audit(page, 'missed on');
     errorsOk(errors); await ctx.close();
   });
   await step('Listeler: yer ekle, madde ekle, gün kuralı ver, sil ve geri al', async () => {

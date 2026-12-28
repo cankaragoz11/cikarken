@@ -250,3 +250,37 @@ test('simgeler: adından doğru simge, hepsi sprite içinde', () => {
   const svg = readFileSync(new URL('../assets/icons.svg', import.meta.url), 'utf8');
   for (const n of USED) assert.ok(svg.includes(`id="${n}"`), n);
 });
+
+test('geçen sefer işaretsiz kalan: aynı yolda görünür, işaretlenince kalkar, liste hiç kullanılmadıysa yazılmaz', () => {
+  let { st, ev, okul, ant } = sample();
+  const missed = (s, to, now) => C.buildRun(s, C.startRun(ev.id, [to], now)).items.filter((i) => i.missed).map((i) => i.name);
+  const leave = (s, to, now, on) => C.finishRun({ ...s, run: { ...C.startRun(ev.id, [to], now), on } }, now);
+  const all = Object.fromEntries(C.buildRun(st, C.startRun(ev.id, [ant.id], MON)).items.map((i) => [i.key, 1]));
+  const { havlu, ...noTowel } = all;
+  assert.equal(havlu, 1);
+  st = leave(st, ant.id, MON, noTowel);
+  assert.deepEqual(missed(st, ant.id, TUE), ['Havlu']);
+  assert.deepEqual(missed(st, okul.id, TUE), [], 'başka yolda çıkmaz');
+  assert.deepEqual(missed(C.sanitize(JSON.parse(JSON.stringify(st))), ant.id, TUE), ['Havlu'], 'kayıttan geri gelir');
+  assert.deepEqual(missed(leave(st, ant.id, TUE, all), ant.id, TUE + 1000), []);
+  assert.deepEqual(missed(leave(st, ant.id, TUE, {}), ant.id, TUE + 1000), []);
+});
+test('geçmişteki bozuk "m" alanı zararsız', () => {
+  const { st, ev, ant } = sample();
+  const s = C.sanitize({ ...st, history: [{ f: ev.id, t: [ant.id], ts: MON, m: [1, null, 'su', 'x'.repeat(200)] }, { f: ev.id, t: [ant.id], ts: MON, m: 'su' }] });
+  assert.deepEqual(s.history.map((h) => h.m), [['su'], undefined]);
+});
+test('aklıma geldi: bir seferlik eklenir, başta çıkar, alınınca silinir, alınmazsa kalır', () => {
+  const { st, ev, okul } = sample();
+  const r = C.quickAdd(st, '  Dilekçe ', okul.id);
+  assert.equal(C.placeById(r.st, okul.id).bring[0].name, 'Dilekçe');
+  const run = C.startRun(ev.id, [okul.id], MON), has = (s) => C.placeById(s, okul.id).bring.some((i) => i.name === 'Dilekçe');
+  assert.equal(has(C.finishRun({ ...r.st, run: { ...run, on: { dilekce: 1 } } }, MON)), false);
+  assert.equal(has(C.finishRun({ ...r.st, run: { ...run, on: { telefon: 1 } } }, MON)), true);
+  const any = C.quickAdd(st, 'Şemsiye', null);
+  assert.ok(C.buildRun(any.st, C.startRun(ev.id, [], MON)).items.some((i) => i.name === 'Şemsiye'));
+  assert.equal(C.quickAdd(st, ' ', okul.id).err, 'name');
+  assert.equal(C.quickAdd(st, 'x', 'yok').err, 'name');
+  assert.deepEqual([C.quickAdd(st, 'ÇANTA', okul.id).err, C.quickAdd(st, 'çanta', okul.id).rule], ['already', null]);
+  assert.equal(C.quickAdd(st, 'beden eşyası', okul.id).rule.name, 'Beden eşyası');
+});

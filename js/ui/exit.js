@@ -1,8 +1,8 @@
 // Çıkış akışı: Neredesin -> Nereye -> liste -> çıkabilirsin
 import * as C from '../core.js';
 import * as S from '../store.js';
-import { t, STR, count, lang } from '../i18n.js';
-import { h, icon, sign, openSheet, toast } from './dom.js';
+import { t, STR, count, lang, ruleText } from '../i18n.js';
+import { h, icon, sign, openSheet, toast, chips } from './dom.js';
 import { iconFor, KIND_ICON } from '../icons.js';
 import { kindName } from '../presets.js';
 import { A, getPosition, locError, paintBar } from '../app.js';
@@ -48,12 +48,36 @@ export function homeView() {
       carried.length > 0 && h('p.carry', null, t('carrying', { x: joinNames(carried) })),
       st.places.length === 0 && h('p.carry', null, t('homeEmpty')),
       C.isRunLive(st.run, now) && Object.keys(st.run.on).length > 0 && h('button.text-btn', { onclick: () => A.nav('run') }, icon('arrow-u-down-left'), t('resume', { x: C.placeById(st, st.run.to[0])?.name || t('elsewhere') })),
+      !A.linkMode && st.places.length > 0 && h('button.text-btn', { onclick: () => quickSheet(dests[0]?.id ?? null) }, icon('note-pencil'), t('quick')),
       h('div.dests', null,
         dests.map((p, i) => h(`button.dest${i === 0 ? '.first' : ''}`, { onclick: () => start([p.id]) },
           icon(KIND_ICON[p.kind]), h('span', null, h('b', null, p.name), h('small', null, preview([p.id]))))),
         h('button.dest.other', { onclick: () => start([]) }, icon('map-pin'), h('span', null, h('b', null, t('elsewhere')), h('small', null, t('elsewhereSub')))),
         !A.linkMode && st.places.length === 0 && h('button.dest.other', { onclick: () => A.tab('lists') }, icon('plus'), h('span', null, h('b', null, t('addPlace'))))),
     ));
+}
+
+/** Akla geldiği an yazılan bir seferlik madde: "yarın okula dilekçe". */
+function quickSheet(placeId) {
+  let to = placeId;
+  const input = h('input', { type: 'text', maxlength: C.LIMITS.name, placeholder: t('addPlaceholder'), 'aria-label': t('quickWhat'), enterkeyhint: 'done', autocomplete: 'off' });
+  const save = () => {
+    const r = C.quickAdd(A.st, input.value, to);
+    if (r.err) { toast(r.err === 'name' ? t('nameNeeded') : r.err === 'full' ? t('full') : r.rule ? t('alreadyRule', { x: ruleText(r.rule) }) : t('already')); return input.focus(); }
+    const list = (o) => (o.filter((i) => i.id !== r.item.id));
+    A.set(to ? { places: r.st.places } : { always: r.st.always });
+    s.close(); A.render();
+    toast(t('quickDone', { x: r.item.name }), { label: t('undo'), run: () => {
+      A.set({ always: list(A.st.always), places: A.st.places.map((p) => ({ ...p, bring: list(p.bring) })) }); A.render();
+    } });
+  };
+  const s = openSheet(t('quick'), h('form.stack', { onsubmit: (e) => { e.preventDefault(); save(); } },
+    h('label.field', null, h('span', null, t('quickWhat')), input),
+    h('div.field', null, h('span', null, t('quickWhere')),
+      chips([...A.st.places.map((p) => ({ id: p.id, label: p.name, icon: KIND_ICON[p.kind] })), { id: null, label: t('quickAny'), icon: 'map-pin' }], (id) => id === to, (id) => { to = id; }, t('quickWhere'))),
+    h('p.hint', null, t('quickHint')),
+    h('button.btn.wide', { type: 'submit' }, t('add'))));
+  input.focus();
 }
 
 /** Konumu olmayan yerde duruyorsa bir kez kaydetmeyi önerir. */
@@ -119,7 +143,7 @@ export function runView() {
       if ((e.detail > 0 && e.target.closest('.well')) || performance.now() < clickBlock) return;
       setOn(it.key, !run().on[it.key]);
     } },
-      icon(iconFor(it.name)), h('span.name', null, it.name), h('span.well', null, icon('check-fat')));
+      icon(iconFor(it.name)), h('span.text', null, h('span.name', null, it.name), it.missed && h('small', null, t('missedLast'))), h('span.well', null, icon('check-fat')));
     rows.set(it.key, el);
     return el;
   };

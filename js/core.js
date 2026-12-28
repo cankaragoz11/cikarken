@@ -113,7 +113,7 @@ export const hasRule = (it) => it.days.length > 0 || !!(it.from && it.to && it.f
  * Bölümler: back (geri al), leave (çıkmadan), stop (gidilen yer), extra (bu seferlik), always.
  */
 export function buildRun(st, run) {
-  const now = new Date(run.at), from = placeById(st, run.from);
+  const now = new Date(run.at), from = placeById(st, run.from), last = lastMissed(st, run);
   const seen = new Map(), sections = [], later = [];
   const add = (key, placeId, list) => {
     const items = [];
@@ -121,7 +121,7 @@ export function buildRun(st, run) {
       const k = norm(it.name);
       if (!k) continue;
       if (seen.has(k)) { const s = seen.get(k); s.carry ||= !!it.carry; continue; }
-      const row = { key: k, name: it.name, itemId: it.id || null, carry: !!it.carry, note: it.note || null };
+      const row = { key: k, name: it.name, itemId: it.id || null, carry: !!it.carry, missed: last.has(k) };
       seen.set(k, row); items.push(row);
     }
     if (items.length) sections.push({ key, placeId, items });
@@ -151,6 +151,23 @@ export function buildRun(st, run) {
   return { sections, items: [...seen.values()], hidden };
 }
 
+/** Aynı yerden aynı yere son çıkışta işaretsiz kalanlar. Hiç işaret konmamış çıkışta "m" yazılmaz: liste kullanılmamış demektir. */
+function lastMissed(st, run) {
+  const h = st.history.filter((x) => x.f === run.from && x.t[0] === run.to[0]).pop();
+  return new Set(h?.m || []);
+}
+
+/** Akla gelen şeyi bir seferlik ekler; placeId null ise nereye gidilirse gidilsin çıkar. Sonuç: {st, item} ya da {err, rule} */
+export function quickAdd(st, name, placeId) {
+  const item = makeItem(name, { once: true }), p = placeId ? placeById(st, placeId) : null;
+  if (!item.name || (placeId && !p)) return { err: 'name' };
+  const list = p ? p.bring : st.always, same = list.find((i) => norm(i.name) === norm(item.name));
+  if (same) return { err: 'already', rule: hasRule(same) ? same : null };
+  if (list.length >= LIMITS.items) return { err: 'full' };
+  // Başa eklenir: listede ve ana ekrandaki önizlemede ilk o görünsün
+  return { item, st: p ? { ...st, places: st.places.map((x) => (x.id === p.id ? { ...x, bring: [item, ...x.bring] } : x)) } : { ...st, always: [item, ...st.always] } };
+}
+
 export function startRun(from, to, now) {
   return { from: from || null, to: [...to], at: now, on: {}, extra: [] };
 }
@@ -173,6 +190,7 @@ export function finishRun(st, now) {
   if (!run) return st;
   const { items } = buildRun(st, run);
   const taken = items.filter((i) => run.on[i.key]);
+  const left = taken.length ? items.filter((i) => !run.on[i.key]).map((i) => i.key) : [];
   const goingHome = run.to.length > 0 && placeById(st, run.to[run.to.length - 1])?.kind === 'ev';
   const drop = new Set(taken.map((i) => i.key));
   const sweep = (list) => list.filter((i) => !(i.once && drop.has(norm(i.name)) && isActive(i, new Date(run.at))));
@@ -183,7 +201,7 @@ export function finishRun(st, now) {
     places: st.places.map((p) => (involved.has(p.id) ? { ...p, bring: run.to.includes(p.id) ? sweep(p.bring) : p.bring, leave: p.id === run.from ? sweep(p.leave) : p.leave } : p)),
     run: null,
     trip: goingHome ? null : { at: now, stops: [...run.to], items: taken.filter((i) => i.carry).map((i) => ({ name: i.name })), untracked: items.length > 0 && taken.length === 0 },
-    history: [...st.history, { f: run.from, t: [...run.to], ts: now }].slice(-LIMITS.history),
+    history: [...st.history, { f: run.from, t: [...run.to], ts: now, ...(left.length ? { m: left } : {}) }].slice(-LIMITS.history),
   };
 }
 
@@ -265,7 +283,10 @@ export function sanitize(raw) {
     lang: ['tr', 'en'].includes(raw.lang) ? raw.lang : '', theme: ['auto', 'light', 'dark'].includes(raw.theme) ? raw.theme : 'auto',
     loc: raw.loc === true, ready: raw.ready === true || places.length > 0,
     always: cleanItems(raw.always), places, run, trip,
-    history: arr(raw.history).filter((h) => h && fin(h.ts)).map((h) => ({ f: known(h.f) ? h.f : null, t: arr(h.t).filter(known), ts: h.ts })).slice(-LIMITS.history),
+    history: arr(raw.history).filter((h) => h && fin(h.ts)).map((h) => {
+      const m = arr(h.m).filter((k) => typeof k === 'string' && k && k.length <= 120).slice(0, LIMITS.items);
+      return { f: known(h.f) ? h.f : null, t: arr(h.t).filter(known), ts: h.ts, ...(m.length ? { m } : {}) };
+    }).slice(-LIMITS.history),
   };
 }
 

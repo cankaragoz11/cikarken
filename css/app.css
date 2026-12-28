@@ -251,9 +251,8 @@ input[type=range] { width: 100%; height: 2.75rem; accent-color: var(--go); margi
 .m-ring { position: absolute; width: 3rem; height: 3rem; border-radius: 50%; border: 2px solid #1f6fd6; background: rgb(31 111 214 / .2); } .m-map .ic { color: #a8330f; margin-bottom: 1rem; }
 
 /* ---- Kısa bildirim ---- */
-#toast { position: fixed; z-index: 9; left: 1rem; right: 1rem; bottom: calc(var(--sab) + 5rem); display: grid; justify-items: center; pointer-events: none; }
-#toast:not(:empty)::before { content: none; }
-#toast > span, #toast > button { pointer-events: auto; background: var(--ink); color: var(--wall); padding: .75rem 1rem .625rem; font-weight: 600; max-width: 28rem; }
+#toast { position: fixed; z-index: 9; left: 1rem; right: 1rem; top: calc(var(--sat) + .75rem); display: grid; justify-items: center; pointer-events: none; }
+#toast > span, #toast > button { pointer-events: auto; box-shadow: 0 0 0 2px var(--wall); background: var(--ink); color: var(--wall); padding: .75rem 1rem .625rem; font-weight: 600; max-width: 28rem; }
 #toast > span { border-radius: .625rem; }
 #toast > span:not(:last-child) { border-radius: .625rem .625rem 0 0; }
 #toast > button { border-radius: 0 0 .625rem .625rem; text-decoration: underline; text-underline-offset: .25em; font-weight: 800; padding-top: .25rem; min-height: 2.75rem; }

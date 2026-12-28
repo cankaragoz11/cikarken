@@ -114,7 +114,11 @@ export function runView() {
   const leftNow = () => built.items.filter((i) => !run().on[i.key]);
 
   const row = (it) => {
-    const el = h('button.item', { role: 'checkbox', 'data-key': it.key, onclick: () => { if (performance.now() > clickBlock) setOn(it.key, !run().on[it.key]); } },
+    const el = h('button.item', { role: 'checkbox', 'data-key': it.key, onclick: (e) => {
+      // Halkaya dokunuş pointerdown'da işlendi; ardından gelen tıklama ikinci kez çevirmesin
+      if ((e.detail > 0 && e.target.closest('.well')) || performance.now() < clickBlock) return;
+      setOn(it.key, !run().on[it.key]);
+    } },
       icon(iconFor(it.name)), h('span.name', null, it.name), h('span.well', null, icon('check-fat')));
     rows.set(it.key, el);
     return el;
@@ -147,7 +151,7 @@ export function runView() {
     clearTimeout(auto);
     well.releasePointerCapture?.(e.pointerId);
     setOn(key, painting.on);
-    clickBlock = performance.now() + 60000;
+    clickBlock = Infinity;
   });
   const move = (e) => {
     if (!painting || e.pointerId !== painting.id) return;
@@ -166,7 +170,7 @@ export function runView() {
     if (!painting || e.pointerId !== painting.id) return;
     if (e.type === 'pointerup') move(e); // son noktayı da say
     if (painting.moved) { S.setFlag('kaydir'); tip?.remove(); }
-    painting = null; clickBlock = performance.now() + 350;
+    painting = null; clickBlock = performance.now() + 50;
     paint();
   };
   list.addEventListener('pointermove', move);

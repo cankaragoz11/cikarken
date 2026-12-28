@@ -42,7 +42,13 @@ export function sign(cls = '') {
 export function openSheet(title, body, { full = false, onclose } = {}) {
   const d = h(`dialog.sheet${full ? '.full' : ''}`, { 'aria-label': title });
   let ended = false;
-  const end = () => { if (ended) return; ended = true; d.remove(); onclose?.(); };
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    const box = document.getElementById('toast');
+    if (d.contains(box)) document.body.append(box);
+    d.remove(); onclose?.();
+  };
   const close = () => { if (d.open) d.close(); end(); }; // 'close' olayını beklemeden kaydet
   d.append(
     h('div.sheet-head', null, h('h2', null, title), h('button.icon-btn', { 'aria-label': t('close'), onclick: close }, icon('x'))),
@@ -60,6 +66,8 @@ let timer;
 export function toast(msg, action) {
   const box = document.getElementById('toast');
   clearTimeout(timer);
+  const top = document.querySelector('dialog[open]') || document.body; // açık pencerenin arkasında kalmasın
+  if (box.parentElement !== top) top.append(box);
   box.replaceChildren(h('span', null, msg), action ? h('button', { onclick: () => { box.replaceChildren(); action.run(); } }, action.label) : '');
   timer = setTimeout(() => box.replaceChildren(), action ? 7000 : 3200);
 }

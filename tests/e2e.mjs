@@ -174,6 +174,8 @@ try {
     await page.getByRole('button', { name: 'Sonra Antrenman' }).tap();
     assert.ok((await names(page)).includes('Havlu'));
     await page.getByRole('button', { name: 'Bir şey ekle' }).tap(); await audit(page, 'add');
+    await page.locator('dialog input').fill('telefon'); await page.locator('dialog').getByRole('button', { name: 'Bu seferlik' }).tap();
+    await page.locator('dialog #toast', { hasText: 'Bu zaten listede' }).waitFor();
     await page.locator('dialog input').fill('Kütüphane <b>kitabı</b>');
     await page.locator('dialog').getByRole('button', { name: 'Bu seferlik' }).tap();
     assert.ok((await names(page)).includes('Kütüphane <b>kitabı</b>'));

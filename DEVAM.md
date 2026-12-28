@@ -1,10 +1,10 @@
-# DEVAM
-- [x] 1. Varlıklar + mantık + testler
-- [ ] 2. En küçük sürüm
-- [ ] 3. Harita, yedek, Kestirmeler, İngilizce
-- [ ] 4. Tarayıcı testi, düzeltmeler
-Yayınlama/push YOK (kullanıcı onayı gerek).
-Metinler ve hazır listeler yazıldı; sırada js/ui (dom, app, views), css/app.css, index.html, sw
-UI + sw yazıldı, commit atıldı. Sırada: tests/e2e.mjs ile tarayıcı testi, ekran görüntüleri (docs/ekran), düzeltmeler, README, BASLAT.bat
-e2e çalışıyor (npm run e2e), 13/17 -> düzeltiliyor; görüntüler docs/ekran
-e2e 17/17 geçti; sırada görüntüleri inceleme, README, BASLAT.bat
+# DEVAM (son: 2026-12-28)
+Durum: v1.0.0 yerelde bitti ve denendi. Yayınlanmadı, push edilmedi (kullanıcı onayı gerek).
+- [x] Mantık + testler (`npm test`)
+- [x] Arayüz, harita, yedek, Kestirmeler anlatımı, İngilizce, çevrimdışı
+- [x] Chromium senaryoları (`npm run e2e`) ve WebKit kısa denemesi
+- [ ] Gerçek iPhone'da deneme: https adres gerekir (yayın sonrası)
+- [ ] Kestirmeler adımlarını gerçek iOS 27'de Türkçe düğme adlarıyla doğrula
+- [ ] İsim kararı
+
+Notlar: dosya değiştirince `npm run sw` çalıştır. iOS'ta Safari ile ana ekran uygulamasının deposu ayrı; `webapp://` güvenilir değil, bu yüzden bağlantı listeleri `#l=` içinde taşır.

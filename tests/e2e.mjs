@@ -189,7 +189,7 @@ try {
   await step('Aklıma geldi: bir seferlik ekle, geri al, kurallı maddeyi söyle', async () => {
     const { ctx, page, errors, shot, st } = await open({ state: seed() });
     await page.getByText('Konumundan bulundu').waitFor(); await page.waitForTimeout(350);
-    const quick = page.getByRole('button', { name: 'Aklıma geldi, ekle' }), dlg = page.locator('dialog');
+    const quick = page.getByRole('button', { name: 'Aklıma geldi' }), dlg = page.locator('dialog');
     await quick.tap(); await dlg.getByRole('button', { name: 'Okul' }).tap();
     await shot('26-aklima-geldi'); await audit(page, 'quick');
     await dlg.locator('input').fill('beden eşyası'); await dlg.getByRole('button', { name: 'Ekle', exact: true }).tap();
@@ -202,6 +202,43 @@ try {
     await quick.tap(); await dlg.getByRole('button', { name: 'Fark etmez' }).tap();
     await dlg.locator('input').fill('Şemsiye'); await dlg.getByRole('button', { name: 'Ekle', exact: true }).tap();
     assert.equal((await st()).always[0].name, 'Şemsiye');
+    errorsOk(errors); await ctx.close();
+  });
+  await step('Önceden hazırla: akşam işaretle, sabah işaretli gelsin', async () => {
+    const { ctx, page, errors, shot, st } = await open({ state: seed({ loc: false }) });
+    await page.clock.setFixedTime(new Date('2026-12-28T21:00:00+03:00')); await page.reload(); await page.waitForSelector('.dest');
+    await page.getByRole('button', { name: 'Önceden hazırla' }).tap();
+    const dlg = page.locator('dialog');
+    await dlg.getByRole('button', { name: 'Okul' }).tap(); await shot('28-hazirla'); await audit(page, 'prep sheet');
+    await dlg.getByRole('button', { name: 'Listeyi aç' }).tap();
+    await page.waitForSelector('.item');
+    assert.deepEqual(await names(page), ['Çanta', 'Öğrenci kartı', 'Beden eşyası']);
+    for (const n of ['Çanta', 'Beden eşyası']) await page.getByRole('checkbox', { name: n }).tap();
+    await shot('29-hazirlik'); await audit(page, 'prep');
+    await page.getByRole('button', { name: '1 tanesi sonraya kalsın' }).tap();
+    await page.getByRole('button', { name: 'Hazırlık: Okul, yarın' }).waitFor(); await audit(page, 'home prep');
+    assert.equal((await st()).run, null);
+    await page.clock.setFixedTime(new Date('2026-12-29T07:30:00+03:00')); await page.reload(); await page.waitForSelector('.dest');
+    assert.equal(await page.locator('.dest.first').textContent(), 'OkulÖnceden hazırlandı, 1 kaldı'); await shot('30-sabah');
+    await page.locator('.dest.first').tap(); await page.waitForSelector('.item');
+    assert.equal(await page.locator('.item[aria-checked=true]').count(), 2);
+    assert.ok((await names(page)).includes('Telefon'));
+    await page.goBack(); await page.getByRole('button', { name: 'Hazırlık: Okul, bugün' }).tap();
+    await page.getByRole('button', { name: 'Hazırlığı sil' }).tap(); await page.getByRole('button', { name: 'Geri al' }).tap();
+    assert.ok((await st()).prep.on.canta);
+    errorsOk(errors); await ctx.close();
+  });
+  await step('Üç kez alınmayan madde listeden çıkarılabilir', async () => {
+    const old = [2, 1].map((d) => ({ f: 'ev1', t: ['ant1'], ts: Date.now() - d * 864e5, m: ['havlu'] }));
+    const { ctx, page, errors, shot, st } = await open({ state: seed({ history: old }) });
+    await page.getByText('Konumundan bulundu').waitFor(); await page.waitForTimeout(350);
+    await page.locator('.dest', { hasText: 'Antrenman' }).tap();
+    for (const n of ['Ocağı kapat', 'Spor ayakkabısı', 'Su', 'Telefon', 'Anahtar', 'Cüzdan']) await page.getByRole('checkbox', { name: n }).tap();
+    await page.getByRole('button', { name: '1 eksikle çık' }).tap();
+    const drop = page.getByRole('button', { name: 'Listeden çıkar: Havlu' });
+    await drop.waitFor(); await shot('31-gerekiyor-mu'); await audit(page, 'unused');
+    await drop.tap(); assert.equal((await st()).places[2].bring.length, 2); assert.equal(await drop.count(), 0);
+    await page.locator('#toast button').tap(); assert.equal((await st()).places[2].bring.length, 3);
     errorsOk(errors); await ctx.close();
   });
   await step('Geçen sefer işaretsiz kalan listede yazar', async () => {

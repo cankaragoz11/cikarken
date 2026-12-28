@@ -25,10 +25,16 @@ export const STR = {
   nItems: ['{n} madde', '{n} items'], nItems1: ['1 madde', '1 item'], noItems: ['Liste boş', 'Empty list'],
   carrying: ['Yanındakiler: {x}. Çıkarken listede olacak.', 'You brought: {x}. They’ll be on the list when you leave.'],
   resume: ['Yarım kalan listeye dön: {x}', 'Back to your open list: {x}'],
-  quick: ['Aklıma geldi, ekle', 'Note something down'], quickWhat: ['Ne alacaksın?', 'What do you need to take?'], quickWhere: ['Nereye giderken?', 'When going where?'], quickAny: ['Fark etmez', 'Anywhere'],
+  quick: ['Aklıma geldi', 'Quick note'], quickWhat: ['Ne alacaksın?', 'What do you need to take?'], quickWhere: ['Nereye giderken?', 'When going where?'], quickAny: ['Fark etmez', 'Anywhere'],
   quickHint: ['Bir sonraki çıkışında listede çıkar, alınca silinir.', 'It shows on the list next time you leave, and goes away once you take it.'], quickDone: ['Eklendi: {x}', 'Added: {x}'],
   alreadyRule: ['Bu zaten listede, ama yalnız şu zaman çıkıyor: {x}', 'That’s already on the list, but it only shows: {x}'],
   missedLast: ['Geçen sefer işaretsiz kaldı', 'Not ticked last time'],
+  prep: ['Önceden hazırla', 'Pack ahead'], prepDay: ['Hangi gün için?', 'For which day?'], prepStart: ['Listeyi aç', 'Open the list'], prepOpen: ['Hazırlık: {x}, {d}', 'Packing: {x}, {d}'],
+  prepHint: ['{d} için hazırlık. Çantaya koyduklarını işaretle; o gün {x} listesinde işaretli gelirler.', '{d}: tick what’s in your bag; it will already be ticked on the {x} list that day.'],
+  prepRest: ['{n} tanesi sonraya kalsın', 'Leave {n} for later'], prepDone: ['Çanta hazır', 'Bag is packed'], prepSaved: ['Kaydedildi: {x}, {d}', 'Saved: {x}, {d}'], prepDrop: ['Hazırlığı sil', 'Discard packing'], prepGone: ['Hazırlık silindi', 'Packing discarded'],
+  prepLeft: ['Önceden hazırlandı, {n} kaldı', 'Packed ahead, {n} left'], prepAll: ['Çanta hazır', 'Bag is packed'], hiddenThatDay: ['O gün gerekmiyor: {x}', 'Not needed that day: {x}'],
+  today: ['bugün', 'today'], tomorrow: ['yarın', 'tomorrow'],
+  unusedTitle: ['Bunlar gerekiyor mu?', 'Do you still need these?'], unusedText: ['Son çıkışlarda hep işaretsiz kaldı.', 'Left unticked on your last few trips.'], unusedDrop: ['Listeden çıkar: {x}', 'Remove from the list: {x}'],
   homeEmpty: ['Önce gittiğin yerleri ekle.', 'First, add the places you go.'],
   saveHomeTitle: ['Konumunu kaydet: {x}', 'Save the location: {x}'],
   saveHomeText: ['Şu an oradaysan bir kez kaydet. Uygulama orada olduğunu sonra kendisi anlar.', 'If you’re there now, save it once. The app will know when you’re there.'],
@@ -115,6 +121,12 @@ export function t(key, vars) {
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 }
 export const count = (n) => (n === 0 ? t('noItems') : n === 1 ? t('nItems1') : t('nItems', { n }));
+/** "2026-12-29" -> "yarın" ya da "Çarşamba"; cap: cümle başı için "Yarın" */
+export function dayText(key, now, cap = false) {
+  const gap = Math.round((new Date(`${key}T12:00`) - new Date(now).setHours(12, 0, 0, 0)) / 864e5);
+  const s = gap === 0 ? t('today') : gap === 1 ? t('tomorrow') : DAYS_LONG[cur][new Date(`${key}T12:00`).getDay()];
+  return cap ? s[0].toLocaleUpperCase(cur) + s.slice(1) : s;
+}
 /** "Sal, Per 07:00-09:00" */
 export function ruleText(it) {
   const days = [...it.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DAYS[cur][d]).join(', ');

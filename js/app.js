@@ -2,13 +2,13 @@ import * as C from './core.js';
 import * as S from './store.js';
 import { t, setLang } from './i18n.js';
 import { h, icon, toast, closeSheets } from './ui/dom.js';
-import { homeView, runView, doneView } from './ui/exit.js';
+import { homeView, runView, prepView, doneView } from './ui/exit.js';
 import { listsView, placeView, alwaysView } from './ui/lists.js';
 import { settingsView, autoView, installView } from './ui/settings.js';
 import { onboardView } from './ui/onboard.js';
 
-export const VERSION = '1.1.0';
-const VIEWS = { home: homeView, run: runView, done: doneView, lists: listsView, place: placeView, always: alwaysView, settings: settingsView, auto: autoView, install: installView, onboard: onboardView };
+export const VERSION = '1.2.0';
+const VIEWS = { home: homeView, run: runView, prep: prepView, done: doneView, lists: listsView, place: placeView, always: alwaysView, settings: settingsView, auto: autoView, install: installView, onboard: onboardView };
 const TABS = [['home', 'navExit', 'person-simple-run'], ['lists', 'navLists', 'list-checks'], ['settings', 'navSettings', 'gear-six']];
 
 export const A = {
@@ -82,6 +82,7 @@ function render(moved) {
   let { v, p } = history.state || { v: 'home' };
   if (!A.st.ready && !['onboard', 'install'].includes(v)) v = 'onboard';
   if (v === 'run' && !A.st.run) v = 'home';
+  if (v === 'prep' && !C.livePrep(A.st, Date.now())) v = 'home';
   if (v === 'done' && !A.last) v = 'home';
   if (v === 'place' && !C.placeById(A.st, p)) v = 'lists';
   if (A.linkMode && !['home', 'run', 'done'].includes(v)) v = 'home';

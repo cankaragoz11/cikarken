@@ -19,7 +19,7 @@ test('çeviri: kodda kullanılan her anahtar var, kullanılmayan anahtar yok', (
   const all = src.filter(([f]) => f !== 'i18n.js').map(([, s]) => s).join('\n');
   const used = new Set([...all.matchAll(/\bt\('(\w+)'/g)].map((m) => m[1]));
   for (const k of used) assert.ok(k in I.STR, 'eksik: ' + k);
-  const dead = Object.keys(I.STR).filter((k) => !all.includes(`'${k}'`) && !k.startsWith('here_') && !['noItems', 'nItems', 'nItems1'].includes(k));
+  const dead = Object.keys(I.STR).filter((k) => !all.includes(`'${k}'`) && !k.startsWith('here_') && !['noItems', 'nItems', 'nItems1', 'today', 'tomorrow'].includes(k));
   assert.deepEqual(dead, []);
 });
 test('hazır listeler: iki dilde aynı işaret, tekrar yok, simgesi olan türler', () => {

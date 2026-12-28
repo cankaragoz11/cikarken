@@ -95,6 +95,7 @@ main { flex: 1; display: flex; flex-direction: column; padding: calc(var(--sat) 
 .home { gap: 1.25rem; }
 .top { display: flex; flex-direction: column; gap: .75rem; align-items: flex-start; }
 .top .card { width: 100%; }
+.top > .text-btn { padding-left: 0; }
 .where { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; max-width: 100%; }
 .where > .ic:first-child { width: 2rem; height: 2rem; }
 .where > span { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
@@ -103,6 +104,10 @@ main { flex: 1; display: flex; flex-direction: column; padding: calc(var(--sat) 
 .ask { flex: 1; display: flex; flex-direction: column; gap: .75rem; align-items: stretch; }
 .ask h1 { font-size: clamp(3rem, 17vw, 4.5rem); font-weight: 900; letter-spacing: -.045em; line-height: .95; }
 .ask .text-btn { align-self: flex-start; padding-left: 0; }
+/* İki kısa yol yan yana, sığmazsa alt alta */
+.tools { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+.tools .text-btn, .done .later .text-btn { padding-left: 0; justify-content: flex-start; text-align: left; overflow-wrap: anywhere; }
+.done .later .text-btn { align-self: flex-start; }
 .carry { max-width: 36ch; }
 .dests { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: .625rem; }
 .dest { flex: 1 1 auto; max-height: 8rem; display: flex; align-items: center; gap: 1rem; min-height: 4.5rem; padding: .625rem 1.125rem .5rem; background: var(--slab); color: var(--slab-ink); border-radius: .625rem; box-shadow: 0 .25rem 0 var(--slab-edge); transition: transform .1s, box-shadow .1s; }

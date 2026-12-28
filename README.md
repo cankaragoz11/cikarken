@@ -7,6 +7,8 @@ Evden ya da başka bir yerden çıkarken hep bir şey unutanlar için telefon uy
 - Her yer için ayrı liste, her çıkışta gerekenler için "Her zaman" listesi
 - Konum kayıtlıysa nerede olduğunu kendisi anlar; konum vermeden de tam çalışır
 - "Aklıma geldi": bir sonraki çıkış için tek seferlik not, alınca silinir
+- "Önceden hazırla": çantanı akşam işaretle, ertesi gün liste işaretli gelsin
+- Üst üste 3 kez alınmayan maddeyi listeden çıkarmayı önerir
 - Geçen sefer işaretsiz kalanı listede söyler
 - Dönüşte geri alınacaklar, gün ve saat kuralı, aynı çıkışta birden çok durak
 - Çevrimdışı çalışır. Hesap, sunucu, reklam, takip yok

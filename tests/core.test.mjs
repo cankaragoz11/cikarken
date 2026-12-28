@@ -284,3 +284,41 @@ test('aklıma geldi: bir seferlik eklenir, başta çıkar, alınınca silinir, a
   assert.deepEqual([C.quickAdd(st, 'ÇANTA', okul.id).err, C.quickAdd(st, 'çanta', okul.id).rule], ['already', null]);
   assert.equal(C.quickAdd(st, 'beden eşyası', okul.id).rule.name, 'Beden eşyası');
 });
+
+test('önceden hazırlık: yalnız götürülecekler ve o günün kuralı; o gün işaretli başlar, çıkınca biter', () => {
+  const { st, ev, okul, ant } = sample();
+  const eve = at('2026-12-28T21:00');
+  okul.bring.push(C.makeItem('Kahvaltılık', { from: '07:00', to: '09:00' }));
+  st.prep = { ...C.startPrep(st, okul.id, C.dayKey(eve, 1), eve), on: { canta: 1 }, extra: ['Dilekçe'] };
+  assert.equal(st.prep.day, '2026-12-29');
+  assert.deepEqual(C.buildRun(st, st.prep).items.map((i) => i.name), ['Çanta', 'Beden eşyası', 'Kahvaltılık', 'Dilekçe']);
+  const s = C.sanitize(JSON.parse(JSON.stringify(st)));
+  assert.deepEqual(s.prep, st.prep);
+  assert.deepEqual(C.beginRun(s, ev.id, [okul.id], eve).on, {}, 'akşam başka bir çıkışta kullanılmaz');
+  assert.deepEqual(C.beginRun(s, ev.id, [ant.id], TUE).on, {});
+  const run = C.beginRun(s, ev.id, [okul.id], TUE);
+  assert.deepEqual([run.on, run.extra], [{ canta: 1 }, ['Dilekçe']]);
+  assert.equal(C.rankDestinations(s, ev.id, TUE)[0].id, okul.id);
+  assert.equal(C.finishRun({ ...s, run: C.startRun(ev.id, [ant.id], TUE) }, TUE).prep, s.prep, 'başka yere gidince durur');
+  assert.equal(C.finishRun({ ...s, run }, TUE).prep, null);
+  assert.equal(C.livePrep(s, at('2026-12-29T23:59')), s.prep);
+  assert.equal(C.livePrep(s, at('2026-12-30T00:01')), null);
+  assert.equal(C.livePrep({ ...s, places: s.places.filter((p) => p.id !== okul.id) }, TUE), null, 'yer silindiyse yok');
+});
+test('bozuk hazırlık kaydı atılır, gün hesabı ay ve yıl sonunu aşar', () => {
+  const { st, okul } = sample();
+  for (const prep of [{}, 'x', { at: 1, to: [okul.id], day: '2026-13-01' }, { at: 1, to: ['yok'], day: '2026-12-29' }, { at: 1, to: okul.id, day: '2026-12-29' }]) assert.equal(C.sanitize({ ...st, prep }).prep, null);
+  assert.equal(C.dayKey(at('2026-12-31T23:30'), 1), '2027-01-01');
+});
+test('hiç alınmayan: art arda 3 çıkışta önerilir, 4te susar, kurallı ve bir seferlik sayılmaz', () => {
+  const { st, ev, ant } = sample();
+  const h = (n, m = ['havlu', 'su']) => Array.from({ length: n }, (_, i) => ({ f: ev.id, t: [ant.id], ts: MON + i, m }));
+  const names = (history) => C.neverTaken({ ...st, history }, ev.id, ant.id).map((i) => i.name);
+  assert.deepEqual(names(h(2)), []);
+  assert.deepEqual(names(h(3)), ['Su', 'Havlu']);
+  assert.deepEqual(names(h(4)), []);
+  assert.deepEqual(names([...h(3), ...h(1, ['su'])]), []);
+  ant.bring[1].days = [1]; ant.bring[2].once = true;
+  assert.deepEqual(names(h(3)), []);
+  assert.deepEqual(C.neverTaken(st, ev.id, undefined), []);
+});

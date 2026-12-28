@@ -27,7 +27,7 @@ export function cleanName(s) {
 
 // ---------- Durum ----------
 export function emptyState() {
-  return { v: 1, id: uid(), lang: '', theme: 'auto', loc: false, ready: false, always: [], places: [], run: null, trip: null, history: [] };
+  return { v: 1, id: uid(), lang: '', theme: 'auto', loc: false, ready: false, always: [], places: [], run: null, prep: null, trip: null, history: [] };
 }
 export function makeItem(name, extra = {}) {
   return { id: uid(), name: cleanName(name), days: [], from: '', to: '', back: false, once: false, ...extra };
@@ -95,9 +95,9 @@ function decodeURIComponentSafe(s) { try { return decodeURIComponent(s); } catch
 const mins = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
 /** days boşsa her gün. Saat aralığı gece yarısını aşabilir (22:00-02:00); o durumda gece kısmı başladığı güne sayılır. */
-export function isActive(item, date) {
+export function isActive(item, date, dayOnly = false) {
   let day = date.getDay();
-  if (item.from && item.to && item.from !== item.to) {
+  if (!dayOnly && item.from && item.to && item.from !== item.to) {
     const t = date.getHours() * 60 + date.getMinutes(), a = mins(item.from), b = mins(item.to);
     if (a < b) { if (t < a || t >= b) return false; }
     else if (t < b) day = (day + 6) % 7;
@@ -113,7 +113,8 @@ export const hasRule = (it) => it.days.length > 0 || !!(it.from && it.to && it.f
  * Bölümler: back (geri al), leave (çıkmadan), stop (gidilen yer), extra (bu seferlik), always.
  */
 export function buildRun(st, run) {
-  const now = new Date(run.at), from = placeById(st, run.from), last = lastMissed(st, run);
+  // Hazırlıkta (day dolu) yalnız götürülecekler çıkar; saat kuralına değil o günün kendisine bakılır.
+  const prep = !!run.day, now = prep ? new Date(`${run.day}T12:00`) : new Date(run.at), from = placeById(st, run.from), last = lastMissed(st, run);
   const seen = new Map(), sections = [], later = [];
   const add = (key, placeId, list) => {
     const items = [];
@@ -127,11 +128,11 @@ export function buildRun(st, run) {
     if (items.length) sections.push({ key, placeId, items });
   };
   const rules = (list, map) => list.filter((it) => {
-    if (isActive(it, now)) return true;
+    if (isActive(it, now, prep)) return true;
     later.push(it); return false;
   }).map(map);
 
-  if (from) {
+  if (prep) { /* geri al ve çıkmadan bölümleri çıkış anına kalır */ } else if (from) {
     if (from.kind !== 'ev') {
       const live = isTripLive(st.trip, run.at);
       if (live && !st.trip.untracked) add('back', from.id, st.trip.items.map((x) => ({ name: x.name, carry: true })));
@@ -146,9 +147,42 @@ export function buildRun(st, run) {
     if (p) add('stop', id, rules(p.bring, (i) => ({ id: i.id, name: i.name, carry: i.back })));
   }
   add('extra', null, run.extra.map((name) => ({ name })));
-  add('always', null, rules(st.always, (i) => ({ id: i.id, name: i.name })));
+  if (!prep) add('always', null, rules(st.always, (i) => ({ id: i.id, name: i.name })));
   const hidden = later.filter((it) => !seen.has(norm(it.name)));
   return { sections, items: [...seen.values()], hidden };
+}
+
+// ---------- Akşamdan hazırlık ----------
+export function dayKey(ts, plus = 0) {
+  const d = new Date(ts); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + plus);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export function startPrep(st, to, day, now) {
+  return { from: homeOf(st.places)?.id || null, to: [to], day, at: now, on: {}, extra: [] };
+}
+/** Hazırlık, hedef günün sonuna kadar durur. */
+export const livePrep = (st, now) => (st.prep && placeById(st, st.prep.to[0]) && st.prep.day >= dayKey(now) ? st.prep : null);
+/** Bugün bu yere gidiliyorsa akşamki hazırlık, yoksa null. */
+export function prepFor(st, to, now) {
+  const p = livePrep(st, now);
+  return p && p.day === dayKey(now) && p.to[0] === to ? p : null;
+}
+/** Hedefe dokununca başlayan liste: bugün için hazırlık varsa işaretleriyle gelir. */
+export function beginRun(st, from, to, now) {
+  const run = startRun(from, to, now), p = prepFor(st, to[0], now);
+  return p ? { ...run, to: p.to.filter((id) => id !== from), on: { ...p.on }, extra: [...p.extra] } : run;
+}
+
+/** Aynı yolda art arda 3 (6, 9...) kez alınmayan, kuralsız maddeler: listeden çıkarılması önerilir. */
+export function neverTaken(st, from, to) {
+  const p = placeById(st, to);
+  if (!p) return [];
+  const trips = st.history.filter((h) => h.f === from && h.t[0] === to).reverse();
+  return p.bring.filter((i) => {
+    if (i.once || hasRule(i)) return false;
+    const end = trips.findIndex((h) => !h.m?.includes(norm(i.name))), n = end < 0 ? trips.length : end;
+    return n >= 3 && n % 3 === 0;
+  });
 }
 
 /** Aynı yerden aynı yere son çıkışta işaretsiz kalanlar. Hiç işaret konmamış çıkışta "m" yazılmaz: liste kullanılmamış demektir. */
@@ -200,6 +234,7 @@ export function finishRun(st, now) {
     always: sweep(st.always),
     places: st.places.map((p) => (involved.has(p.id) ? { ...p, bring: run.to.includes(p.id) ? sweep(p.bring) : p.bring, leave: p.id === run.from ? sweep(p.leave) : p.leave } : p)),
     run: null,
+    prep: prepFor(st, run.to[0], now) ? null : st.prep,
     trip: goingHome ? null : { at: now, stops: [...run.to], items: taken.filter((i) => i.carry).map((i) => ({ name: i.name })), untracked: items.length > 0 && taken.length === 0 },
     history: [...st.history, { f: run.from, t: [...run.to], ts: now, ...(left.length ? { m: left } : {}) }].slice(-LIMITS.history),
   };
@@ -221,6 +256,7 @@ export function rankDestinations(st, fromId, now) {
     }
     if (fromId && home && p.id === home.id) s += 1.5; // evden uzaktayken dönüş üstte
     if (live && live.stops[0] === fromId && live.stops[1] === p.id) s += 50; // söylenmiş sıradaki durak
+    if (prepFor(st, p.id, now)) s += 40; // akşamdan hazırlandı
     return s;
   };
   return st.places.filter((p) => p.id !== fromId).map((p, i) => ({ p, i, s: score(p) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.p);
@@ -249,6 +285,11 @@ function cleanItems(raw) {
   return out;
 }
 
+const marks = (r) => ({
+  on: Object.fromEntries(Object.entries(r.on || {}).filter(([k, v]) => k.length <= 120 && v).slice(0, 400).map(([k]) => [k, 1])),
+  extra: arr(r.extra).map(cleanName).filter(Boolean).slice(0, 40),
+});
+
 /** Dışarıdan gelen her şey (yedek, bağlantı, depolama) buradan geçer; tanınmayan alanlar atılır. */
 export function sanitize(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.places) || !Array.isArray(raw.always)) throw new Error('format');
@@ -271,8 +312,11 @@ export function sanitize(raw) {
   const known = (x) => ids.has(x);
   const run = raw.run && fin(raw.run.at) ? {
     from: known(raw.run.from) ? raw.run.from : null, to: arr(raw.run.to).filter(known), at: raw.run.at,
-    on: Object.fromEntries(Object.entries(raw.run.on || {}).filter(([k, v]) => k.length <= 120 && v).slice(0, 400).map(([k]) => [k, 1])),
-    extra: arr(raw.run.extra).map(cleanName).filter(Boolean).slice(0, 40),
+    ...marks(raw.run),
+  } : null;
+  const prepTo = arr(raw.prep?.to).filter(known);
+  const prep = raw.prep && fin(raw.prep.at) && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(raw.prep.day) && prepTo.length ? {
+    from: known(raw.prep.from) ? raw.prep.from : null, to: prepTo, day: raw.prep.day, at: raw.prep.at, ...marks(raw.prep),
   } : null;
   const trip = raw.trip && fin(raw.trip.at) ? {
     at: raw.trip.at, stops: arr(raw.trip.stops).filter(known), untracked: raw.trip.untracked === true,
@@ -282,7 +326,7 @@ export function sanitize(raw) {
     v: 1, id: isId(raw.id) ? raw.id : uid(),
     lang: ['tr', 'en'].includes(raw.lang) ? raw.lang : '', theme: ['auto', 'light', 'dark'].includes(raw.theme) ? raw.theme : 'auto',
     loc: raw.loc === true, ready: raw.ready === true || places.length > 0,
-    always: cleanItems(raw.always), places, run, trip,
+    always: cleanItems(raw.always), places, run, prep, trip,
     history: arr(raw.history).filter((h) => h && fin(h.ts)).map((h) => {
       const m = arr(h.m).filter((k) => typeof k === 'string' && k && k.length <= 120).slice(0, LIMITS.items);
       return { f: known(h.f) ? h.f : null, t: arr(h.t).filter(known), ts: h.ts, ...(m.length ? { m } : {}) };
@@ -291,7 +335,7 @@ export function sanitize(raw) {
 }
 
 export function exportBackup(st, now = Date.now()) {
-  const { run, ...data } = st;
+  const { run, prep, ...data } = st;
   return JSON.stringify({ app: 'cikarken', v: 1, at: new Date(now).toISOString(), data }, null, 2);
 }
 export function parseBackup(text) {

@@ -193,7 +193,7 @@ export function runView() {
   const main = h('main.run', null,
     h('header', null,
       h('button.icon-btn', { 'aria-label': t('back'), onclick: () => A.back() }, icon('arrow-left')),
-      h('div', null, h('h1', { tabindex: '-1' }, dest ? dest.name : t('elsewhere')), counter)),
+      h('div', null, h(`h1${(dest?.name.length || 0) > 16 ? '.long' : ''}`, { tabindex: '-1' }, dest ? dest.name : t('elsewhere')), counter)),
     tip, list,
     h('div.more', null, stops, h('button.chip', { onclick: () => addSheet(dest) }, icon('plus'), t('addExtra'))),
     h('div.bar', null, goBtn));

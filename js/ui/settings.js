@@ -90,9 +90,10 @@ export function autoView() {
   const text = notify
     ? C.notifyText(st, from.id, auto.to, { rule: ruleText, labels: { back: t('secBack'), leave: t('secLeave'), always: t('secAlways') } })
     : C.buildLink(location.href, st, from.id, auto.to || null, Date.now());
+  const toLabel = notify ? t('auWhich') : t('auTo');
   const pick = (k) => (v) => { auto[k] = v; A.render(); };
   const steps27 = [['s27a', mNew], ['s27b', mTrigger], ['sLoc', mLoc], [notify ? 'sNotify' : 'sOpen', mAction], ['s27z', mLocked]];
-  const steps26 = [['s26a', mTab], ['s26b', mTrigger], ['sLoc', mLoc], ['s26z', mAsk], [notify ? 'sNotify' : 'sOpen', mAction]];
+  const steps26 = [['s26a', mTab], ['s26b', mTrigger], ['sLoc', mLoc], ['s26z', mAsk], [notify ? 'sNotify' : 'sOpen', mAction], ['s26done', () => null]];
   const ctx = { from, notify, text };
 
   return h('main.page.auto', null, sub(t('auTitle')),
@@ -100,7 +101,7 @@ export function autoView() {
     h('section.block', null, h('h2', null, t('auPlace')), chips(st.places.map((p) => ({ id: p.id, label: p.name, icon: KIND_ICON[p.kind] })), (id) => id === from.id, pick('from'), t('auPlace'))),
     h('section.block', null, h('h2', null, t('auHow')),
       h('div.options', { role: 'radiogroup', 'aria-label': t('auHow') }, [['notify', 'auNotify', 'auNotifySub', 'bell-ringing'], ['open', 'auOpen', 'auOpenSub', 'link']].map(([id, a, b, ic]) => h('button.option', { role: 'radio', 'aria-checked': String(auto.how === id), onclick: () => pick('how')(id) }, icon(ic), h('span', null, h('b', null, t(a)), h('small', null, t(b))))))),
-    h('section.block', null, h('h2', null, t('auTo')), chips([{ id: '', label: t('auAsk') }, ...st.places.filter((p) => p.id !== from.id).map((p) => ({ id: p.id, label: p.name }))], (id) => id === auto.to, pick('to'), t('auTo'))),
+    h('section.block', null, h('h2', null, toLabel), chips([{ id: '', label: notify ? t('auAll') : t('auAsk') }, ...st.places.filter((p) => p.id !== from.id).map((p) => ({ id: p.id, label: p.name }))], (id) => id === auto.to, pick('to'), toLabel)),
     h('section.block', null, h('h2', null, t(notify ? 'auText' : 'auLink')),
       h('pre.copybox', { tabindex: '0' }, text),
       h('div.row-btns', null, h('button.btn', { onclick: () => copyText(text) }, icon('copy'), t(notify ? 'auCopyText' : 'auCopyLink')),

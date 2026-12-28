@@ -145,7 +145,7 @@ function itemSheet(item, { list, kind, get, put }) {
     if (j < 0 || j >= a.length) return;
     [a[i], a[j]] = [a[j], a[i]]; put(a);
   };
-  const s = openSheet(t('itemName'), h('form.stack', { onsubmit: (e) => { e.preventDefault(); s.close(); } },
+  const s = openSheet(t('itemTitle'), h('form.stack', { onsubmit: (e) => { e.preventDefault(); s.close(); } },
     h('label.field', null, h('span', null, t('itemName')), name),
     h('div.field', null, h('span', null, t('itemDays')), days, h('small', null, t('everyDay'))),
     h('div.field', null, h('span', null, t('itemTime')), h('div.times', null, from, h('span', { 'aria-hidden': 'true' }, '–'), to)),

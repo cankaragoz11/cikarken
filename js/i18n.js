@@ -26,8 +26,8 @@ export const STR = {
   carrying: ['Yanındakiler: {x}. Çıkarken listede olacak.', 'You brought: {x}. They’ll be on the list when you leave.'],
   resume: ['Yarım kalan listeye dön: {x}', 'Back to your open list: {x}'],
   homeEmpty: ['Önce gittiğin yerleri ekle.', 'First, add the places you go.'],
-  saveHomeTitle: ['Şu an {x} listesindeki yerde misin?', 'Are you at “{x}” right now?'],
-  saveHomeText: ['Konumunu bir kez kaydet, uygulama nerede olduğunu kendisi bilsin.', 'Save the spot once and the app will know where you are.'],
+  saveHomeTitle: ['Konumunu kaydet: {x}', 'Save the location: {x}'],
+  saveHomeText: ['Şu an oradaysan bir kez kaydet. Uygulama orada olduğunu sonra kendisi anlar.', 'If you’re there now, save it once. The app will know when you’re there.'],
   saveHere: ['Buradayım, kaydet', 'I’m here, save it'],
   linkMode: ['Bu, listenin bağlantıdaki kopyası. Değişiklik için ana ekrandaki uygulamayı aç.', 'This is the copy inside the link. To make changes, open the app on your Home Screen.'],
   // Liste ekranı
@@ -57,7 +57,7 @@ export const STR = {
   locDenied: ['Konum izni kapalı. Telefonun Ayarlar bölümünden aç ya da haritadan seç.', 'Location is blocked. Turn it on in your phone’s settings or pick on the map.'], locFail: ['Konum alınamadı. Haritadan seçebilirsin.', 'Couldn’t get your location. You can pick on the map.'], locNeedsHttps: ['Konum yalnız güvenli (https) adreste çalışır. Haritadan seçebilirsin.', 'Location only works on a secure (https) address. You can pick on the map.'],
   deletePlace: ['Bu yeri sil', 'Delete this place'], placeDeleted: ['{x} silindi', '{x} deleted'], itemDeleted: ['{x} silindi', '{x} deleted'], nameNeeded: ['Bir ad yaz', 'Enter a name'],
   // Madde ayarı
-  itemName: ['Madde', 'Item'], itemDays: ['Hangi günler?', 'Which days?'], everyDay: ['Seçmezsen her gün', 'None selected means every day'], itemTime: ['Yalnız şu saatlerde çıkarken', 'Only when leaving between'], timeFrom: ['Başlangıç', 'From'], timeTo: ['Bitiş', 'To'],
+  itemTitle: ['Maddeyi düzenle', 'Edit item'], itemName: ['Adı', 'Name'], itemDays: ['Hangi günler?', 'Which days?'], everyDay: ['Seçmezsen her gün', 'None selected means every day'], itemTime: ['Yalnız şu saatlerde çıkarken', 'Only when leaving between'], timeFrom: ['Başlangıç', 'From'], timeTo: ['Bitiş', 'To'],
   itemBack: ['Dönüşte geri al', 'Bring it back'], itemBackSub: ['Bu yerden çıkarken listede çıkar', 'Shows on the list when you leave this place'], itemOnce: ['Bir seferlik', 'One time only'], itemOnceSub: ['Alınca listeden silinir', 'Removed once you take it'],
   moveUp: ['Yukarı taşı', 'Move up'], moveDown: ['Aşağı taşı', 'Move down'], tagBack: ['geri al', 'bring back'], tagOnce: ['bir seferlik', 'one time'],
   // Harita
@@ -82,7 +82,7 @@ export const STR = {
   auTitle: ['Çıkınca hatırlat', 'Remind me when I leave'],
   auLead: ['Bu uygulama arka planda konumunu izleyemez ve kendi başına bildirim atamaz. Ama iPhone’daki Kestirmeler, bir yerden ayrıldığında listeni gösterebilir. Bir kez kurarsın.', 'This app can’t follow your location in the background or send alerts by itself. But Shortcuts on your iPhone can show your list when you leave a place. You set it up once.'],
   auPlace: ['Nereden ayrılınca?', 'Leaving where?'], auHow: ['Ne olsun?', 'What should happen?'], auNotify: ['Bildirim göster', 'Show a notification'], auNotifySub: ['Önerilen. Liste kilit ekranında görünür, internet gerekmez.', 'Recommended. The list shows on the lock screen, no internet needed.'], auOpen: ['Listeyi aç', 'Open the list'], auOpenSub: ['Safari’de açılır. Listenin kopyası bağlantının içinde taşınır.', 'Opens in Safari. The link carries a copy of your list.'],
-  auTo: ['Nereye gittiğini sorsun mu?', 'Ask where you’re going?'], auAsk: ['Sorsun', 'Yes, ask'],
+  auTo: ['Nereye gittiğini sorsun mu?', 'Ask where you’re going?'], auAsk: ['Sorsun', 'Yes, ask'], auWhich: ['Nereye gidişin yazılsın?', 'Lists for which places?'], auAll: ['Hepsi', 'All'],
   auIos: ['iPhone sürümün', 'Your iPhone version'], ios27: ['iOS 27', 'iOS 27'], ios26: ['iOS 26 ve öncesi', 'iOS 26 or earlier'],
   auText: ['Bildirim metni', 'Notification text'], auLink: ['Bağlantı', 'Link'], auCopyText: ['Metni kopyala', 'Copy text'], auCopyLink: ['Bağlantıyı kopyala', 'Copy link'], auTry: ['Bağlantıyı dene', 'Try the link'],
   auSteps: ['Adımlar', 'Steps'],
@@ -90,7 +90,8 @@ export const STR = {
   s26a: ['Kestirmeler’i aç, Otomasyon sekmesine geç, + işaretine dokun.', 'Open Shortcuts, go to the Automation tab and tap +.'], s26b: ['“Ayrıldığımda”yı seç.', 'Choose “Leave”.'],
   sLoc: ['Konum için “Seç”e dokun, {x} adresini bul. Mavi daireyi küçük tut. Zaman: Herhangi Biri.', 'Tap “Choose” for the location and find {x}. Keep the blue circle small. Time: Any.'],
   sNotify: ['“Bildirimi Göster” işlemini ekle, kopyaladığın metni içine yapıştır.', 'Add the “Show Notification” action and paste the text you copied.'], sOpen: ['“URL’yi Aç” işlemini ekle, kopyaladığın bağlantıyı içine yapıştır.', 'Add the “Open URLs” action and paste the link you copied.'],
-  s27z: ['Bilgi (i) düğmesinden Gizlilik’i aç, kilitliyken çalışmasına izin ver.', 'Tap the info (i) button, open Privacy and turn on “Allow Running When Locked”.'], s26z: ['“Çalıştırmadan Önce Sor”u kapat (ya da “Hemen Çalıştır”ı seç), Bitti’ye dokun.', 'Turn off “Ask Before Running” (or choose “Run Immediately”), then tap Done.'],
+  s27z: ['Bilgi (i) düğmesinden Gizlilik’i aç, kilitliyken çalışmasına izin ver.', 'Tap the info (i) button, open Privacy and turn on “Allow Running When Locked”.'], s26z: ['“Çalıştırmadan Önce Sor”u kapat. Bazı sürümlerde bunun yerine “Hemen Çalıştır” yazar.', 'Turn off “Ask Before Running”. Some versions show “Run Immediately” instead.'],
+  s26done: ['Bitti’ye dokun.', 'Tap Done.'],
   auNotes: ['Bilmen gerekenler', 'Good to know'],
   auN1: ['Hatırlatma, sen biraz uzaklaşınca gelir; kapıdayken değil. Kapıya bir NFC etiketi yapıştırıp aynı işlemi “NFC” başlatıcısıyla kurarsan daha çıkmadan görürsün.', 'The reminder comes once you’re a little way off, not at the door. Stick an NFC tag by the door and use the “NFC” trigger to see it before you go.'],
   auN2: ['Listeni değiştirince metni ya da bağlantıyı yeniden kopyala; Kestirmeler’deki kopya kendiliğinden güncellenmez.', 'When you change your list, copy the text or link again. The one in Shortcuts doesn’t update by itself.'],

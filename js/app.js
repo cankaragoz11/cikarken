@@ -7,7 +7,7 @@ import { listsView, placeView, alwaysView } from './ui/lists.js';
 import { settingsView, autoView, installView } from './ui/settings.js';
 import { onboardView } from './ui/onboard.js';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.2.1';
 const VIEWS = { home: homeView, run: runView, prep: prepView, done: doneView, lists: listsView, place: placeView, always: alwaysView, settings: settingsView, auto: autoView, install: installView, onboard: onboardView };
 const TABS = [['home', 'navExit', 'person-simple-run'], ['lists', 'navLists', 'list-checks'], ['settings', 'navSettings', 'gear-six']];
 

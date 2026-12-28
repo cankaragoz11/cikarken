@@ -185,7 +185,7 @@ export function neverTaken(st, from, to) {
   });
 }
 
-/** Aynı yerden aynı yere son çıkışta işaretsiz kalanlar. Hiç işaret konmamış çıkışta "m" yazılmaz: liste kullanılmamış demektir. */
+/** Aynı yerden aynı yere son çıkışta işaretsiz kalanlar. Yarıdan azı işaretlenen çıkışta "m" yazılmaz: liste kullanılmamış demektir. */
 function lastMissed(st, run) {
   const h = st.history.filter((x) => x.f === run.from && x.t[0] === run.to[0]).pop();
   return new Set(h?.m || []);
@@ -224,7 +224,8 @@ export function finishRun(st, now) {
   if (!run) return st;
   const { items } = buildRun(st, run);
   const taken = items.filter((i) => run.on[i.key]);
-  const left = taken.length ? items.filter((i) => !run.on[i.key]).map((i) => i.key) : [];
+  // Çoğu işaretsizse liste bu sefer kullanılmamış demektir; yazılırsa ertesi gün her satır uyarı olur
+  const missed = items.filter((i) => !run.on[i.key]).map((i) => i.key), left = missed.length <= taken.length ? missed : [];
   const goingHome = run.to.length > 0 && placeById(st, run.to[run.to.length - 1])?.kind === 'ev';
   const drop = new Set(taken.map((i) => i.key));
   const sweep = (list) => list.filter((i) => !(i.once && drop.has(norm(i.name)) && isActive(i, new Date(run.at))));

@@ -264,6 +264,7 @@ test('geçen sefer işaretsiz kalan: aynı yolda görünür, işaretlenince kalk
   assert.deepEqual(missed(C.sanitize(JSON.parse(JSON.stringify(st))), ant.id, TUE), ['Havlu'], 'kayıttan geri gelir');
   assert.deepEqual(missed(leave(st, ant.id, TUE, all), ant.id, TUE + 1000), []);
   assert.deepEqual(missed(leave(st, ant.id, TUE, {}), ant.id, TUE + 1000), []);
+  assert.deepEqual(missed(leave(st, ant.id, TUE, { su: 1, telefon: 1 }), ant.id, TUE + 1000), [], 'yarıdan azı işaretliyse yazılmaz');
 });
 test('geçmişteki bozuk "m" alanı zararsız', () => {
   const { st, ev, ant } = sample();
